@@ -1,357 +1,191 @@
 # MP3 Meta Tagger Analyzer
 
-An intelligent, local-first web application designed to streamline metadata tagging for sync licensing catalogs. Built to solve the tedious problem of manually categorizing music tracks, this tool leverages cutting-edge AI models to automatically extract comprehensive musical characteristics from MP3 files.
+Local-first web app that turns audio files into sync-ready metadata — BPM, key, genres, moods, and instruments — then lets you review, edit, and export for catalog upload.
 
-## Hiring manager snapshot
+## The problem
 
-This is one of the stronger portfolio pieces in the set because it combines:
+Sync licensing catalogs need consistent tags on every track. Manual BPM/key/genre/mood labeling does not scale and drifts between sessions. This tool runs analysis on your machine, surfaces editable suggestions, and exports CSV ready for platforms like DISCO.AC.
 
-- applied ML for a real studio workflow, not just generic model demos
-- full-stack ownership across Python backend, React/TypeScript frontend, and optional AWS deployment
-- clear business framing around sync catalog preparation and batch metadata export
-- evidence of productization: Docker, SAM template, export workflow, environment expectations, and operator documentation
+Supported uploads: **MP3, WAV, FLAC, M4A**.
 
-## Proof artifacts
+## Screenshots
 
-- Local proof pack: `docs/LOCAL_PROOF.md`
-- Architecture: `docs/ARCHITECTURE.md`
-- Project outcomes: `docs/PROJECT_OUTCOMES.md`
+| Upload | Results | Export |
+| --- | --- | --- |
+| ![Upload page](docs/images/upload.png) | ![Results page](docs/images/results.png) | ![Export page](docs/images/export.png) |
 
-## Local verification status
+## Key features
 
-Validated during this pass:
+- **AI-assisted tagging** — CLAP zero-shot genre/mood/vibe prompts, PANNS instrument classes, Librosa BPM/key and acoustic features
+- **Review and edit** — accept or override suggested genres, moods, BPM, and key before export
+- **Batch CSV export** — select tracks and download DISCO.AC-oriented metadata
+- **Local-first** — audio stays on your machine during analysis; no cloud upload required for local mode
+- **Deploy options** — Docker Compose for local stacks; AWS SAM template for optional Lambda + S3 hosting
+- **Runtime toggles** — turn CLAP / AcoustID / Essentia on or off, and cap CLAP window length for faster passes
 
-- `python -m pip install -r backend/requirements.txt` ✅ dependencies available on this machine
-- `python .\tests\smoke.py` ✅
-- `npm run build` in `ui` ✅ after removing a few unused imports/variables that were blocking TypeScript
+## Concrete results (what the product does today)
 
-Main remaining blocker for employer-facing polish is not basic functionality, but proving one reproducible backend API or end-to-end analysis run with a sample file.
-<img width="3680" height="1837" alt="MP3 Meta Tagger Analyzer Image" src="https://github.com/user-attachments/assets/a7ff70b5-b900-4499-8f45-1d47341b021e" />
+- End-to-end operator flow: **Upload → analyze → Results review → Export CSV**
+- Backend API under `/api` for upload, track listing, edit persistence, and CSV export
+- Frontend on React/TypeScript with Upload, Results, and Export pages
+- Optional analyzers controlled by env flags without code changes
+- CI smoke check on push/PR (repo layout + Python smoke)
 
-## Why This Project Exists
+## Tech stack
 
-Managing a sync licensing catalog requires detailed, accurate metadata for every track. Manually tagging hundreds or thousands of songs with BPM, key, genre, mood, and instrumentation is time-consuming and inconsistent. **MP3 Meta Tagger Analyzer** automates this entire workflow, using advanced machine learning models to analyze audio and generate professional-grade metadata ready for music licensing platforms like DISCO.AC.
+| Layer | Tools |
+| --- | --- |
+| Backend | Python, FastAPI, Librosa, PyTorch, Hugging Face Transformers (CLAP), PANNS |
+| Frontend | React 19, TypeScript, Vite, Tailwind CSS, React Router, Axios |
+| Ops | Docker / Compose, Nginx (UI image), AWS SAM, Lambda, S3, CloudFront |
 
-Supported upload formats: **MP3, WAV, FLAC, M4A**.
+## Architecture
 
-This project has been instrumental in:
-- **Saving hours of manual tagging work** per session
-- **Ensuring consistent, AI-driven categorization** across entire catalogs
-- **Identifying nuanced genres and moods** that human ears might miss
-- **Preparing batch exports** for immediate upload to sync licensing platforms
+```mermaid
+flowchart LR
+  UI["React UI<br/>Upload / Results / Export"]
+  API["FastAPI /api"]
+  Store["Local storage<br/>uploads + JSON results"]
+  Analyze["AnalysisService<br/>Librosa · CLAP · PANNS"]
+  CSV["CSV export"]
 
-## Key Features
+  UI -->|HTTP| API
+  API --> Store
+  API -->|background task| Analyze
+  Analyze --> Store
+  API --> CSV
+  UI --> CSV
+```
 
-- 🎵 **Advanced AI Analysis**
-  - **CLAP (Contrastive Language-Audio Pretraining)**: Zero-shot classification for genres, moods, and vibes using natural language prompts
-  - **PANNS (Pre-trained Audio Neural Networks)**: Accurate instrument detection across 527+ sound classes
-  - **Librosa**: Precise BPM, key detection, and acoustic feature extraction
+Local mode keeps files under `backend/data/`. Optional AWS path packages the backend as a Lambda container image (see `template.yaml`: 4 GB memory, 300 s timeout, 2 GB ephemeral storage).
 
-- 🔒 **100% Local Processing**: All analysis happens on your machine - your music stays private
-  
-- 📊 **Batch Workflow**: Upload multiple tracks, review AI-generated tags, edit as needed, and export to CSV
-  
-- 🎨 **Modern UI**: Clean, responsive interface built with React, TypeScript, and Tailwind CSS
-  
-- 🐳 **Docker Support**: Run locally or deploy to AWS Lambda for serverless operation
-  
-- 💰 **Cost-Effective Deployment**: ~$1-2/month on AWS Lambda for occasional use
-
-## Technical Stack
-
-### Backend (Python/FastAPI)
-- **FastAPI**: Modern, high-performance API framework
-- **PyTorch**: Deep learning framework for ML models
-- **Transformers (Hugging Face)**: Access to pre-trained CLAP models
-- **PANNS-Inference**: Pre-trained audio neural networks
-- **Librosa**: Audio analysis and feature extraction
-- **SoundFile**: Audio file I/O
-- **NumPy/Pandas**: Data processing
-
-### Frontend (React/TypeScript)
-- **React 19**: UI framework
-- **TypeScript**: Type-safe development
-- **Vite**: Fast build tool and dev server
-- **Tailwind CSS**: Utility-first styling
-- **React Router**: Client-side routing
-- **Axios**: HTTP client for API calls
-- **Lucide React**: Beautiful icon library
-
-### Infrastructure
-- **Docker**: Containerization for portability
-- **Docker Compose**: Multi-service orchestration
-- **Nginx**: Production web server for frontend
-- **AWS SAM**: Serverless deployment framework
-- **AWS Lambda**: Serverless compute (optional)
-- **S3 + CloudFront**: Static hosting and CDN (optional)
-
-## Prerequisites
-
-### Local Development (without Docker)
-- Python 3.11+
-- Node.js 20+ & npm
-- FFMPEG (must be in system PATH for audio processing)
-- 4GB+ available RAM (for ML models)
-
-### Docker Development
-- Docker Desktop (Windows/Mac) or Docker Engine (Linux)
-- Docker Compose (included with Docker Desktop)
-- 8GB+ available RAM recommended
-
-### AWS Deployment (optional)
-- AWS Account with credentials configured
-- AWS CLI installed and configured
-- SAM CLI: `pip install aws-sam-cli`
-- Docker (for building Lambda images)
-
-## Installation & Setup
-
-### Option 1: Local Development (No Docker)
-
-1. **Clone the repository**:
-   ```bash
-   git clone https://github.com/iamMichaelSmith/MP3-Meta-Tagger-Analyzer.git
-   cd MP3-Meta-Tagger-Analyzer
-   ```
-
-2. **Backend setup**:
-   ```bash
-   cd backend
-   python -m venv venv
-   
-   # Windows
-   venv\Scripts\activate
-   
-   # macOS/Linux
-   source venv/bin/activate
-   
-   pip install -r requirements.txt
-   ```
-   
-   **Note**: First run will download ML models (~3-5GB total):
-   - LAION CLAP model
-   - PANNS pre-trained weights
-   - This happens automatically on first analysis
-
-3. **Frontend setup**:
-   ```bash
-   cd ui
-   npm install
-   ```
-
-4. **Run the application**:
-   - **Windows**: Double-click `start.bat` in the root directory
-     - This launches:
-       - `start_backend.bat` on `http://localhost:8001`
-       - `start_frontend.bat` on `http://localhost:5173`
-   - **Manual start**:
-     ```bash
-     # Terminal 1 - Backend
-     cd backend
-     venv\Scripts\activate
-     uvicorn app.main:app --port 8001
-     
-     # Terminal 2 - Frontend
-     cd ui
-     npm run dev
-     ```
-   
-   Access the application:
-   - **Frontend**: http://localhost:5173
-   - **Backend API**: http://localhost:8001
-
-### Option 2: Docker Development
-
-1. **Clone the repository**:
-   ```bash
-   git clone https://github.com/iamMichaelSmith/MP3-Meta-Tagger-Analyzer.git
-   cd MP3-Meta-Tagger-Analyzer
-   ```
-
-2. **Build and run with Docker Compose**:
-   ```bash
-   docker-compose up -d
-   ```
-   
-   **Note**: First build takes 10-15 minutes as it downloads Python dependencies and ML models.
-
-3. **Access the application**:
-   - **Frontend**: http://localhost
-   - **Backend API**: http://localhost:8000
-
-4. **View logs**:
-   ```bash
-   docker-compose logs -f
-   ```
-
-5. **Stop services**:
-   ```bash
-   docker-compose down
-   ```
-
-## AWS Lambda Deployment
-
-Perfect for **occasional use (2-3 times per week)** with approximately **$1-2/month** total cost.
+## Quick start
 
 ### Prerequisites
-- AWS Account with credentials configured (`aws configure`)
-- Docker installed
-- SAM CLI: `pip install aws-sam-cli`
 
-### Deployment Steps
+- Python 3.11+
+- Node.js 20+ and npm
+- FFMPEG on `PATH`
+- ~4 GB free RAM for models (first analysis downloads CLAP/PANNS weights)
 
-1. **Create ECR repository and push backend image**:
-   ```bash
-   # Create repository
-   aws ecr create-repository --repository-name mp3-tagger-backend
-   
-   # Build Docker image
-   cd backend
-   docker build -t mp3-tagger-backend .
-   
-   # Login to ECR (replace YOUR_ACCOUNT_ID and region)
-   aws ecr get-login-password --region us-east-1 | docker login --username AWS --password-stdin YOUR_ACCOUNT_ID.dkr.ecr.us-east-1.amazonaws.com
-   
-   # Tag and push
-   docker tag mp3-tagger-backend:latest YOUR_ACCOUNT_ID.dkr.ecr.us-east-1.amazonaws.com/mp3-tagger-backend:latest
-   docker push YOUR_ACCOUNT_ID.dkr.ecr.us-east-1.amazonaws.com/mp3-tagger-backend:latest
-   ```
-
-2. **Deploy with SAM**:
-   ```bash
-   cd ..
-   sam deploy --guided
-   ```
-
-3. **Deploy frontend to S3**:
-   ```bash
-   cd ui
-   npm run build
-   aws s3 sync dist/ s3://mp3-tagger-frontend-YOUR_ACCOUNT_ID/ --delete
-   ```
-
-4. **Update API endpoint**: Edit `ui/src/api/client.ts` with your API Gateway URL from SAM output.
-
-### Lambda Configuration
-- **Memory**: 4096 MB (4GB) - Required for ML models
-- **Timeout**: 300 seconds (5 minutes)
-- **Ephemeral Storage**: 2048 MB
-- **Container Size**: ~4-5GB
-
-### Cost Breakdown (2-3 sessions/week, ~10 files per session)
-- **Lambda Compute**: $0.30-$1.00/month
-- **S3 Storage**: $0.50/month
-- **API Gateway**: $0.10/month
-- **CloudFront**: $0.20/month
-- **Total**: ~$1-2/month 🎉
-
-## Configuration
-
-### Analysis Runtime Toggles
-
-For stability/performance tuning, the backend supports optional analyzer flags:
-
-- `ENABLE_CLAP` (default: `true`) - CLAP genre/mood/instrument inference
-- `ENABLE_ACOUSTID` (default: `false`) - Chromaprint/AcoustID lookup
-- `ENABLE_ESSENTIA` (default: `false`) - Essentia features
-- `CLAP_MAX_SECONDS` (default: `60`) - max audio seconds sent to CLAP
-
-Examples:
+### Local (no Docker)
 
 ```bash
-# Fastest local mode (BPM/key + lightweight flow)
-set ENABLE_CLAP=false
-set ENABLE_ACOUSTID=false
-set ENABLE_ESSENTIA=false
+git clone https://github.com/iamMichaelSmith/MP3-Meta-Tagger-Analyzer.git
+cd MP3-Meta-Tagger-Analyzer
 
-# Keep CLAP but cap inference window
-set CLAP_MAX_SECONDS=45
+# Backend
+cd backend
+python -m venv venv
+source venv/bin/activate   # Windows: venv\Scripts\activate
+pip install -r requirements.txt
+uvicorn app.main:app --port 8001
+
+# Frontend (second terminal)
+cd ui
+npm install
+npm run dev
 ```
 
-### Customizing Genre/Mood Mapping
+- UI: http://localhost:5173  
+- API: http://localhost:8001  
 
-Edit `backend/mapping_rules.yaml` to define how CLAP model outputs map to your specific catalog categories:
+On Windows you can also use `start.bat` (backend `8001`, frontend `5173`).
 
-```yaml
-genres:
-  - Electronic
-  - Hip-Hop
-  - Rock
-  - Ambient
-  
-moods:
-  - Energetic
-  - Melancholic
-  - Uplifting
+### Docker Compose
+
+```bash
+docker-compose up -d
 ```
 
-## Usage Workflow
+- UI: http://localhost  
+- API: http://localhost:8000  
 
-1. **Upload**: Drag and drop MP3 files or click to browse
-2. **Analyze**: AI models automatically extract metadata
-3. **Review**: Check generated BPM, key, genres, moods, instruments
-4. **Edit**: Adjust any tags as needed
-5. **Export**: Download CSV file formatted for DISCO.AC or other platforms
+First image build pulls ML dependencies and can take a long time.
 
-## Troubleshooting
+## Usage
 
-If a file appears stuck at **ANALYZING**:
+1. **Upload** — drag/drop or select audio files; analysis starts automatically
+2. **Results** — review BPM, key, instruments, genres, moods; edit and save
+3. **Export** — select tracks and download CSV
 
-1. Make sure frontend is running at `5173` and backend at `8001`.
-2. Restart with `start.bat` so `start_backend.bat` can clean existing `8001` listeners.
-3. Test one file first, then batch uploads.
-4. If needed, temporarily disable optional analyzers with:
-   - `ENABLE_ACOUSTID=false`
-   - `ENABLE_ESSENTIA=false`
-5. If still slow, lower CLAP work with `CLAP_MAX_SECONDS=30`.
+### Analysis runtime toggles
 
-## Project Structure
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `ENABLE_CLAP` | `true` | Genre/mood/instrument CLAP inference |
+| `ENABLE_ACOUSTID` | `false` | Chromaprint / AcoustID lookup |
+| `ENABLE_ESSENTIA` | `false` | Essentia feature extractors |
+| `CLAP_MAX_SECONDS` | `60` | Max audio seconds sent to CLAP |
+| `ACOUSTID_API_KEY` | _(empty)_ | Required only if AcoustID lookup is enabled |
+
+Example (fast local pass):
+
+```bash
+export ENABLE_CLAP=false ENABLE_ACOUSTID=false ENABLE_ESSENTIA=false
+```
+
+Genre/mood display mapping lives in `backend/mapping_rules.yaml`.
+
+## AWS deployment (optional)
+
+Use when you want occasional remote runs. Rough operator path:
+
+1. Build/push the backend image to ECR (`mp3-tagger-backend`)
+2. `sam deploy --guided`
+3. Build the UI (`npm run build` in `ui`) and sync `dist/` to the frontend S3 bucket from SAM outputs
+4. Point `ui/src/api/client.ts` at the API Gateway URL if you are not using the local default
+
+Replace `YOUR_ACCOUNT_ID` / region with your own. Do not commit account IDs or credentials.
+
+## Tests
+
+```bash
+# Repo smoke (also run in CI)
+python tests/smoke.py
+
+# Frontend
+cd ui
+npm run lint
+npm run build
+```
+
+## Project structure
 
 ```
 MP3-Meta-Tagger-Analyzer/
-├── backend/              # Python FastAPI backend
-│   ├── app/
-│   │   ├── api/         # API endpoints
-│   │   ├── models/      # Pydantic schemas
-│   │   └── services/    # Analysis & storage logic
-│   ├── Dockerfile       # Backend container config
-│   ├── lambda_handler.py # AWS Lambda entry point
-│   └── requirements.txt # Python dependencies
-├── ui/                  # React frontend
-│   ├── src/
-│   │   ├── components/  # Reusable UI components
-│   │   ├── pages/       # Upload, Results, Export pages
-│   │   └── api/         # API client
-│   ├── Dockerfile       # Frontend container config
-│   └── package.json     # Node dependencies
-├── docker-compose.yml   # Local dev orchestration
-├── template.yaml        # AWS SAM deployment config
-└── start.bat           # Windows quick-start script
+├── backend/                 # FastAPI + analysis services
+│   ├── app/api/             # HTTP endpoints
+│   ├── app/services/        # Analysis + storage
+│   ├── mapping_rules.yaml
+│   └── Dockerfile
+├── ui/                      # React/TypeScript client
+├── docs/images/             # README screenshots
+├── docker-compose.yml
+├── template.yaml            # AWS SAM
+└── tests/smoke.py
 ```
 
-## Pushing to GitHub
+## What I built / learned
 
-```bash
-git remote add origin https://github.com/iamMichaelSmith/MP3-Meta-Tagger-Analyzer.git
-git branch -M main
-git push -u origin main
-```
+- Wired a full operator loop around audio ML: ingest, background analysis, editable review, CSV export
+- Kept heavy models behind lazy load and env toggles so local iteration stays usable
+- Packaged the same backend for Docker and a Lambda container image with SAM
+- Focused documentation on how to run and verify the product, not resume boilerplate
+
+## Troubleshooting
+
+If a file sticks on **ANALYZING**:
+
+1. Confirm UI on `5173` and API on `8001`
+2. Restart with `start.bat` (Windows) or restart uvicorn so port `8001` is clean
+3. Try one short file first
+4. Disable optional analyzers (`ENABLE_ACOUSTID=false`, `ENABLE_ESSENTIA=false`) or lower `CLAP_MAX_SECONDS`
 
 ## License
 
-MIT License - feel free to use for personal or commercial projects.
+MIT — see [LICENSE](LICENSE).
 
 ## Acknowledgments
 
-- **LAION** for the CLAP model
-- **Kong et al.** for PANNS
-- **Librosa** contributors for audio analysis tools
-- Built with ❤️ to solve real-world sync licensing workflow challenges
-
-## Employment Readiness
-This repository includes baseline standards to support hiring and delegation:
-- Clear onboarding in README/docs
-- CI checks for build/test/lint where applicable
-- Handoff/deploy checklist for repeatable operations
-- Secret-safe configuration via `.env.example` or platform secrets
-
+- LAION (CLAP), Kong et al. (PANNS), and the Librosa community

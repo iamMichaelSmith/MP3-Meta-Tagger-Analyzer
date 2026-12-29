@@ -41,3 +41,23 @@ htmlcov/
 
 # Logs
 *.log
+
+# Extra audio formats
+*.flac
+*.m4a
+*.aac
+*.ogg
+
+# Python packaging / tooling
+*.egg-info/
+.mypy_cache/
+.ruff_cache/
+.tox/
+
+# SAM / AWS local
+.aws-sam/
+samconfig.toml
+
+# Coverage / misc
+coverage/
+*.cover
