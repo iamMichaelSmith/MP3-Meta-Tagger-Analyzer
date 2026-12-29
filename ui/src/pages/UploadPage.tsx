@@ -1,7 +1,8 @@
 import React, { useState, useCallback } from 'react';
 import { Upload, X, FileAudio, Loader2 } from 'lucide-react';
 import { cn } from '../lib/utils';
-import { api } from '../api/client';
+import { api, type Track } from '../api/client';
+import axios from 'axios';
 
 interface FileItem {
     id: string; // temp id
@@ -10,7 +11,7 @@ interface FileItem {
     progress: number;
     errorMessage?: string;
     trackId?: string; // Backend track ID for polling
-    trackData?: any; // Full track data after analysis
+    trackData?: Track; // Full track data after analysis
 }
 
 const UploadPage = () => {
@@ -37,9 +38,15 @@ const UploadPage = () => {
             // Poll every 2 seconds until analysis is complete
             pollTrackStatus(fileItem.id, uploadedTrack.id);
 
-        } catch (error: any) {
+        } catch (error: unknown) {
             console.error("Upload error:", error);
-            const msg = error.response?.data?.detail || error.message || "Upload Failed";
+            let msg = "Upload Failed";
+            if (axios.isAxiosError(error)) {
+                const detail = error.response?.data?.detail;
+                msg = (typeof detail === 'string' && detail) || error.message || msg;
+            } else if (error instanceof Error) {
+                msg = error.message;
+            }
 
             setQueue(prev => prev.map(item =>
                 item.id === fileItem.id ? { ...item, status: 'error', progress: 0, errorMessage: msg } : item
@@ -88,8 +95,9 @@ const UploadPage = () => {
         setIsDragOver(false);
 
         if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+            const allowed = ['.mp3', '.wav', '.flac', '.m4a'];
             const incomingFiles = Array.from(e.dataTransfer.files)
-                .filter(f => f.name.toLowerCase().endsWith('.mp3'));
+                .filter(f => allowed.some(ext => f.name.toLowerCase().endsWith(ext)));
 
             // Filter duplicates
             const uniqueFiles = incomingFiles.filter(f =>
@@ -128,7 +136,7 @@ const UploadPage = () => {
         <div className="space-y-8">
             <div className="flex justify-between items-center">
                 <h2 className="text-3xl font-bold text-white tracking-tight">Upload Tracks</h2>
-                <span className="text-stone-400 text-sm">Supported format: MP3</span>
+                <span className="text-stone-400 text-sm">Supported: MP3, WAV, FLAC, M4A</span>
             </div>
 
             {/* Drop Zone */}
@@ -147,12 +155,13 @@ const UploadPage = () => {
                     <input
                         type="file"
                         multiple
-                        accept=".mp3"
+                        accept=".mp3,.wav,.flac,.m4a,audio/mpeg,audio/wav,audio/flac,audio/mp4"
                         className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
                         onChange={(e) => {
                             if (e.target.files?.length) {
+                                const allowed = ['.mp3', '.wav', '.flac', '.m4a'];
                                 const incomingFiles = Array.from(e.target.files)
-                                    .filter(f => f.name.toLowerCase().endsWith('.mp3'));
+                                    .filter(f => allowed.some(ext => f.name.toLowerCase().endsWith(ext)));
 
                                 // Filter duplicates
                                 const uniqueFiles = incomingFiles.filter(f =>
@@ -178,7 +187,7 @@ const UploadPage = () => {
                         <Upload size={32} className={cn("transition-colors", isDragOver ? "text-gold" : "text-stone-500")} />
                     </div>
                     <p className="text-lg font-medium text-stone-300">
-                        Drag and drop MP3 files here
+                        Drag and drop audio files here
                     </p>
                     <p className="text-stone-500 mt-2 text-sm">
                         or click to select files

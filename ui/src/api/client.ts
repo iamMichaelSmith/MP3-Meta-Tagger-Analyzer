@@ -7,6 +7,31 @@ export const client = axios.create({
     baseURL: API_URL,
 });
 
+export interface TrackEdits {
+    bpm?: number | null;
+    key?: string | null;
+    genres?: string[];
+    moods?: string[];
+    styles?: string[];
+    notes?: string;
+}
+
+export interface TrackAnalysis {
+    bpm?: number;
+    bpm_confidence?: number;
+    key_key?: string;
+    key_scale?: string;
+    loudness?: number;
+    energy?: number;
+    danceability?: number;
+    model_tags?: {
+        danceability?: number;
+        instruments?: Record<string, number>;
+        moods?: Record<string, number>;
+        ai_moods?: Record<string, number>;
+    };
+}
+
 export interface Track {
     id: string;
     filename: string;
@@ -18,8 +43,8 @@ export interface Track {
     suggested_genres: string[];
     suggested_moods: string[];
 
-    analysis?: any;
-    edits?: any;
+    analysis?: TrackAnalysis;
+    edits?: TrackEdits;
 }
 
 export const api = {
@@ -51,7 +76,7 @@ export const api = {
         return response.data;
     },
 
-    updateEdits: async (id: string, edits: any) => {
+    updateEdits: async (id: string, edits: TrackEdits) => {
         const response = await client.put<Track>(`/tracks/${id}/edits`, edits);
         return response.data;
     },

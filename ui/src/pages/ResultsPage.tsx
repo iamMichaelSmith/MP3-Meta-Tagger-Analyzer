@@ -11,27 +11,30 @@ const ResultsPage = () => {
     const [hasChanges, setHasChanges] = useState(false);
     const [showCopied, setShowCopied] = useState(false);
 
-    useEffect(() => {
-        loadTracks();
-    }, []);
-
-    const loadTracks = async () => {
-        try {
-            const data = await api.getTracks();
-            setTracks(data);
-            if (data.length > 0 && !selectedId) {
-                selectTrack(data[0]);
-            }
-        } catch (e) {
-            console.error(e);
-        }
-    };
-
     const selectTrack = (track: Track) => {
         setSelectedId(track.id);
         setEditingTrack(JSON.parse(JSON.stringify(track))); // deep copy
         setHasChanges(false);
     };
+
+    useEffect(() => {
+        let cancelled = false;
+        (async () => {
+            try {
+                const data = await api.getTracks();
+                if (cancelled) return;
+                setTracks(data);
+                if (data.length > 0) {
+                    setSelectedId(data[0].id);
+                    setEditingTrack(JSON.parse(JSON.stringify(data[0])));
+                    setHasChanges(false);
+                }
+            } catch (e) {
+                console.error(e);
+            }
+        })();
+        return () => { cancelled = true; };
+    }, []);
 
 
     const handleSave = async () => {

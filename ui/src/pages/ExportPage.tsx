@@ -8,17 +8,17 @@ const ExportPage = () => {
     const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
 
     useEffect(() => {
-        loadTracks();
+        let cancelled = false;
+        (async () => {
+            try {
+                const data = await api.getTracks();
+                if (!cancelled) setTracks(data);
+            } catch (e) {
+                console.error(e);
+            }
+        })();
+        return () => { cancelled = true; };
     }, []);
-
-    const loadTracks = async () => {
-        try {
-            const data = await api.getTracks();
-            setTracks(data);
-        } catch (e) {
-            console.error(e);
-        }
-    };
 
     const toggleSelect = (id: string) => {
         const newSet = new Set(selectedIds);
